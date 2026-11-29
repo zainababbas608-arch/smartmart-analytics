@@ -1,5 +1,9 @@
 ﻿# SmartMart Retail Analytics
 
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://smartmart-analysis.streamlit.app/)
+
+**Live app:** https://smartmart-analysis.streamlit.app/
+
 SQLite + Streamlit Community Cloud analytics project built on a real retail
 dataset.
 
@@ -115,6 +119,8 @@ py scripts/verify_kpis.py  # SQL vs CSV vs summary.json reconciliation
 `scripts/verify_kpis.py` prints a table and exits non-zero if any total drifts.
 
 ## Deployment
+
+Live at **https://smartmart-analysis.streamlit.app/**.
 
 The database is not committed. `src/db.py` builds it from the clean CSVs on the
 first query, so Streamlit Community Cloud only needs the repository and
