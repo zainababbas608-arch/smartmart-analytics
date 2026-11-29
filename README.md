@@ -27,6 +27,25 @@ data/smartmart.db  (git-ignored)
 app.py  (Streamlit)
 ```
 
+## Dashboard
+
+`app.py` serves the dashboard from SQLite with no external services.
+
+- **Filters** (sidebar): year, region, category, segment. Filters run the same
+  SQL through an in-memory session, so every tab stays consistent.
+- **KPI cards**: revenue, profit, gross margin, orders, average order value, units.
+- **Tabs**: monthly trend plus category/region mix; product ranking and
+  loss-making products; regional and state detail; new-vs-repeat customers and
+  top customers; discount-band profitability.
+
+## SQL layer
+
+- `sql/schema.sql` — `customers`, `products`, `sales`, six indexes, and five
+  views (`sales_enriched`, `monthly_sales`, `product_performance`,
+  `regional_performance`, `customer_summary`).
+- `sql/kpi_queries.sql` — 15 named queries (`-- name: ...`) loaded by
+  `src/kpis.py` and reused by the app, the tests, and `scripts/verify_kpis.py`.
+
 ## Structure
 
 ```text
@@ -86,5 +105,23 @@ py scripts/build_database.py
 streamlit run app.py
 ```
 
-No cloud database or credentials are required. The SQLite database is built
-locally from the cleaned CSV files.
+## Tests
+
+```bash
+py -m pytest -q            # 11 tests: KPIs, integrity, filters, charts, app render
+py scripts/verify_kpis.py  # SQL vs CSV vs summary.json reconciliation
+```
+
+`scripts/verify_kpis.py` prints a table and exits non-zero if any total drifts.
+
+## Deployment
+
+The database is not committed. `src/db.py` builds it from the clean CSVs on the
+first query, so Streamlit Community Cloud only needs the repository and
+`requirements.txt`:
+
+1. Push to GitHub.
+2. Create an app on [share.streamlit.io](https://share.streamlit.io) pointing at
+   `app.py`.
+
+No cloud database or credentials are required.

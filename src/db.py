@@ -1,4 +1,4 @@
-"""SQLite connection and query helpers."""
+"""SQLite connection, query helpers, and database bootstrap."""
 
 from __future__ import annotations
 
@@ -9,14 +9,42 @@ from typing import Any, Iterator, Sequence
 
 import pandas as pd
 
-DB_PATH = Path(__file__).resolve().parents[1] / "data" / "smartmart.db"
+ROOT = Path(__file__).resolve().parents[1]
+DB_PATH = ROOT / "data" / "smartmart.db"
+CLEAN_DIR = ROOT / "data" / "clean"
+SCHEMA_PATH = ROOT / "sql" / "schema.sql"
+
+TABLES = ("customers", "products", "sales")  # dimension tables first: FK order
+
+
+def build_database(path: Path | str = DB_PATH, *, overwrite: bool = False) -> Path:
+    """Load the clean CSVs into SQLite, building the file only when needed."""
+    path = Path(path)
+    if path.exists():
+        if not overwrite:
+            return path
+        path.unlink()
+
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        for name in TABLES:
+            frame = pd.read_csv(
+                CLEAN_DIR / f"{name}.csv",
+                dtype={"Customer_ID": str, "Product_ID": str},
+            )
+            frame.to_sql(name, conn, if_exists="append", index=False)
+        conn.commit()
+    finally:
+        conn.close()
+    return path
 
 
 @contextmanager
 def connect(path: Path | str = DB_PATH) -> Iterator[sqlite3.Connection]:
     """Open a read-only connection so the dashboard can never mutate the data."""
-    if not Path(path).exists():
-        raise FileNotFoundError(f"Database not found: {path}. Run scripts/build_database.py")
+    build_database(path)
     conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
